@@ -1,2 +1,48 @@
 <!doctype html>
-<html lang="lv"><head><meta charset="utf-8"><title>ADAPT</title><style>html{background:#fff}</style></head><body></body></html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADAPT</title>
+<style>
+body { margin:0; height:100vh; height:100dvh; display:grid; place-items:center; background:white }
+canvas { width:64px; height:64px }
+</style>
+</head>
+<body>
+<canvas width="128" height="128" aria-label="Pulsējoša zaļa bumbiņa"></canvas>
+<script>
+const ctx = document.querySelector('canvas').getContext('2d');
+ctx.scale(2,2);
+ctx.fillStyle = '#86ff00';
+ctx.strokeStyle = '#111428';
+ctx.lineWidth = 2;
+// Top and bottom edges in the 64 px cell, read row by row from the Oskyn sheet.
+const bounds = [
+  [1,63],[1,63],[2,63],[3,63],[3,63],[4,63],[5,63],
+  [5,63],[6,63],[7,63],[7,63],[8,63],[8,63],[9,63],
+  [9,63],[10,63],[10,63],[11,63],[11,63],[12,63],[13,63],
+  [14,63],[14,63],[14,63],[13,63],[12,63],[12,63],[11,63],
+  [11,63],[10,63],[10,63],[9,63],[9,63],[8,63],[8,63],
+  [7,63],[7,63],[6,63],[6,63],[5,63],[5,63],[4,63],
+  [4,63],[3,63],[3,63],[2,63],[2,63],[1,63]
+];
+let start, previous = -1;
+function animate(now) {
+  start ??= now;
+  const frame = Math.floor((now-start)*24/1000) % bounds.length;
+  if (frame !== previous) {
+    previous = frame;
+    const [top,bottom] = bounds[frame];
+    ctx.clearRect(0,0,64,64);
+    ctx.beginPath();
+    ctx.ellipse(32,(top+bottom)/2,30,(bottom-top)/2-1,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
