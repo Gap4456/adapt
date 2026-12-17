@@ -17,37 +17,22 @@ button:hover,button[aria-pressed=true]{background:#97fad4;color:#142339}
 </style>
 </head>
 <body>
-<canvas hidden width="128" height="128" aria-label="Pulsējoša zaļa bumbiņa"></canvas>
 <canvas id="world" aria-label="Izometriska sala. Klikšķini, lai pārvietotos."></canvas>
 <header>ADAPT <span> / 01</span></header>
 <nav><button id="left" title="Griezt pa kreisi">↶ Q</button><button id="right" title="Griezt pa labi">E ↷</button><button id="grid" aria-pressed="true">▦ G</button><button id="view" aria-pressed="true" title="Perspektīva (5)">3D · 5</button><button id="minus">−</button><button id="reset" title="Atgriezt sākuma skatu">100%</button><button id="plus">+</button></nav>
 <script>
-const ctx = document.querySelector('canvas').getContext('2d');
-ctx.scale(2,2);
-ctx.fillStyle = '#86ff00';
-ctx.strokeStyle = '#111428';
-ctx.lineWidth = 2;
-// Top and bottom edges in the 64 px cell, read row by row from the Oskyn sheet.
-const bounds = [
-  [1,63],[1,63],[2,63],[3,63],[3,63],[4,63],[5,63],
-  [5,63],[6,63],[7,63],[7,63],[8,63],[8,63],[9,63],
-  [9,63],[10,63],[10,63],[11,63],[11,63],[12,63],[13,63],
-  [14,63],[14,63],[14,63],[13,63],[12,63],[12,63],[11,63],
-  [11,63],[10,63],[10,63],[9,63],[9,63],[8,63],[8,63],
-  [7,63],[7,63],[6,63],[6,63],[5,63],[5,63],[4,63],
-  [4,63],[3,63],[3,63],[2,63],[2,63],[1,63]
-];
-let sheet;
+let hero, start;
 async function loadSheet(src) {
   const img = new Image();
   img.src = src;
   await img.decode();
-  if (img.naturalWidth !== 448 || img.naturalHeight !== 448) throw Error();
-  sheet = img;
-  start = undefined;
-  previous = -1;
-  document.title = 'ADAPT · PNG';
+  const original = img.width === 448 && img.height === 448;
+  if (!original && (img.width !== 768 || img.height !== 832)) throw Error();
+  // The hero sheet ends with one occupied cell in row 13.
+  hero = original ? {img,cols:7,count:48,foot:62} : {img,cols:12,count:145,foot:58};
+  start = performance.now();
 }
+loadSheet('main_hero_idle-sheet.png');
 window.ondragover = e => e.preventDefault();
 window.ondrop = async e => {
   e.preventDefault();
@@ -55,32 +40,16 @@ window.ondrop = async e => {
   if (!file) return;
   const url = URL.createObjectURL(file);
   try { await loadSheet(url); }
-  catch { alert('Izvēlies 448 × 448 px PNG failu.'); }
+  catch { alert('Izvēlies 768 × 832 vai 448 × 448 px PNG failu.'); }
   finally { URL.revokeObjectURL(url); }
 };
-let start, previous = -1;
 function animate(now) {
-  start ??= now;
-  const frame = Math.floor((now-start)*24/1000) % bounds.length;
-  if (frame !== previous) {
-    previous = frame;
-    const [top,bottom] = bounds[frame];
-    ctx.clearRect(0,0,64,64);
-    if (sheet) {
-      ctx.drawImage(sheet, frame%7*64, Math.floor(frame/7)*64, 64,64, 0,0,64,64);
-    } else {
-    ctx.beginPath();
-    ctx.ellipse(32,(top+bottom)/2,30,(bottom-top)/2-1,0,0,Math.PI*2);
-    ctx.fill();
-    ctx.stroke();
-    }
-  }
   render(now);
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
 const world=document.querySelector('#world'), c=world.getContext('2d');
-const player={x:0,y:0,type:'ball'}, objects=[player], tiles=[];
+const player={x:0,y:0,type:'hero'}, objects=[player], tiles=[];
 let seed=1188;
 function random(){seed=seed*16807%2147483647;return seed/2147483647}
 const stars=Array.from({length:350},()=>[random(),random(),random()]);
@@ -154,7 +123,13 @@ function sprite(o,tick){
   c.save();c.translate(x,y);
   const k=(o.size||1)*scale;c.scale(k,k);
   oval(0,0,22,8,'#14333860');
-  if(o===player)c.drawImage(ctx.canvas,-32,-62,64,64);
+  if(o===player){
+    if(hero){
+      const {img,cols,count,foot}=hero;
+      const frame=Math.max(0,tick-Math.floor(start*24/1000))%count;
+      c.drawImage(img,frame%cols*64,Math.floor(frame/cols)*64,64,64,-32,-foot,64,64);
+    }
+  }
   else{
     const [px,py,ps]=screen(player.x,player.y);
     if(y>=py&&y-py<(o.type==="tree"?127:96)*k&&Math.abs(x-px)<32*ps+36*k)c.globalAlpha=.38;
