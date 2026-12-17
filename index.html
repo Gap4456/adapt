@@ -22,14 +22,17 @@ button:hover,button[aria-pressed=true]{background:#97fad4;color:#142339}
 <nav><button id="left" title="Griezt pa kreisi">↶ Q</button><button id="right" title="Griezt pa labi">E ↷</button><button id="grid" aria-pressed="true">▦ G</button><button id="view" aria-pressed="true" title="Perspektīva (5)">3D · 5</button><button id="minus">−</button><button id="reset" title="Atgriezt sākuma skatu">100%</button><button id="plus">+</button></nav>
 <script>
 let hero, walkStart, idleStart;
-function walkSheet(src,cols){
+function motionSheet(src,cols,count=20,foot=60){
   const img=new Image();
   img.src=src;
-  return {img,cols,count:20,cell:128,foot:60};
+  return {img,cols,count,cell:128,foot};
 }
-const side=walkSheet('main_her_walk_side-sheet.png',10);
-const toward=walkSheet('walk_s-sheet.png',5);
-const away=walkSheet('walk_w-sheet.png',5);
+const side=motionSheet('main_her_walk_side-sheet.png',10);
+const toward=motionSheet('walk_s-sheet.png',5);
+const away=motionSheet('walk_w-sheet.png',5);
+const idleSide=motionSheet('idle_side-sheet.png',4,20,59);
+const idleBack=motionSheet('back_side_idle-sheet.png',8,68,57);
+let facing={x:1,y:1};
 const axe=new Image();
 axe.src='axe%20seet.png';
 // Palm centres in the 128 px side frames, in playback order.
@@ -50,8 +53,8 @@ function drawSideAxe(frame,foot){
   c.drawImage(side.img,frame%10*128+x-6,Math.floor(frame/10)*128+y-6,12,12,-3,-3,6,6);
   c.restore();
 }
-function walkingPose(x,y){
-  const [tx,ty]=screen(target.x,target.y);
+function facingPose(x,y){
+  const [tx,ty]=screen(player.x+facing.x,player.y+facing.y);
   const dx=tx-x,dy=ty-y;
   // Account for the vertically compressed ground plane.
   if(Math.abs(dx)>1.65*Math.abs(dy))return {sheet:side,flip:dx<0};
@@ -113,7 +116,7 @@ button('right').onclick=()=>goal+=Math.PI/4;
 button('grid').onclick=()=>button('grid').setAttribute('aria-pressed',grid=!grid);
 button('minus').onclick=()=>setZoom(zoom/1.2);
 button('plus').onclick=()=>setZoom(zoom*1.2);
-button('reset').onclick=()=>{setZoom(1);goal=Math.round(angle/(2*Math.PI))*2*Math.PI;player.x=player.y=0;target=null};
+button('reset').onclick=()=>{setZoom(1);goal=Math.round(angle/(2*Math.PI))*2*Math.PI;player.x=player.y=0;target=null;facing={x:1,y:1}};
 let perspective=true, depth=1, pointer=null;
 button('view').onclick=()=>{
   perspective=!perspective;
@@ -161,16 +164,18 @@ function sprite(o,tick){
   oval(0,0,22,8,'#14333860');
   if(o===player){
     if(hero){
-      const pose=target && hero.cols===12 ? walkingPose(x,y) : null;
-      const moving=pose && pose.sheet.img.complete && pose.sheet.img.naturalWidth;
+      const pose=hero.cols===12 ? facingPose(x,y) : null;
+      const moving=target && pose && pose.sheet.img.complete && pose.sheet.img.naturalWidth;
       if(moving) walkStart ??= tick;
       else {
         if(walkStart!==undefined || idleStart===undefined)idleStart=tick;
         walkStart=undefined;
       }
-      const {img,cell,cols,count,foot}=moving?pose.sheet:hero;
+      const idle=pose?.sheet===side?idleSide:pose?.sheet===away?idleBack:hero;
+      const active=moving?pose.sheet:(idle.img.naturalWidth?idle:hero);
+      const {img,cell,cols,count,foot}=active;
       const frame=(tick-(walkStart??idleStart))%count;
-      if(moving && pose.flip)c.scale(-1,1);
+      if(pose?.flip && active!==hero)c.scale(-1,1);
       c.drawImage(img,frame%cols*cell,Math.floor(frame/cols)*cell,cell,cell,-32,-foot,64,64);
       if(moving && pose.sheet===side)drawSideAxe(frame,foot);
     }
@@ -212,6 +217,7 @@ function render(now){
   if(Math.abs(goal-angle)<.0001)angle=goal;
   if(target){
     const dx=target.x-player.x,dy=target.y-player.y,d=Math.hypot(dx,dy);
+    if(d>0)facing={x:dx/d,y:dy/d};
     if(d<=dt*4){player.x=target.x;player.y=target.y;target=null}
     else{player.x+=dx*dt*4/d;player.y+=dy*dt*4/d}
   }
