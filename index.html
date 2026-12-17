@@ -21,7 +21,22 @@ button:hover,button[aria-pressed=true]{background:#97fad4;color:#142339}
 <header>ADAPT <span> / 01</span></header>
 <nav><button id="left" title="Griezt pa kreisi">↶ Q</button><button id="right" title="Griezt pa labi">E ↷</button><button id="grid" aria-pressed="true">▦ G</button><button id="view" aria-pressed="true" title="Perspektīva (5)">3D · 5</button><button id="minus">−</button><button id="reset" title="Atgriezt sākuma skatu">100%</button><button id="plus">+</button></nav>
 <script>
-let hero, start;
+let hero, walkStart, idleStart;
+function walkSheet(src,cols,count){
+  const img=new Image();
+  img.src=src;
+  return {img,cols,count,cell:128,foot:60};
+}
+const side=walkSheet('main_her_walk_side-sheet.png',10,97);
+const toward=walkSheet('walk_s-sheet.png',5,21);
+const away=walkSheet('walk_w-sheet.png',5,21);
+function walkingPose(x,y){
+  const [tx,ty]=screen(target.x,target.y);
+  const dx=tx-x,dy=ty-y;
+  // Account for the vertically compressed ground plane.
+  if(Math.abs(dx)>1.65*Math.abs(dy))return {sheet:side,flip:dx<0};
+  return {sheet:dy<0?away:toward,flip:false};
+}
 async function loadSheet(src) {
   const img = new Image();
   img.src = src;
@@ -31,7 +46,7 @@ async function loadSheet(src) {
   if (!original && (![64,128,256,512].includes(cell) || img.height !== 13 * cell)) throw Error();
   // The hero sheet ends with one occupied cell in row 13.
   hero = original ? {img,cell,cols:7,count:48,foot:62} : {img,cell,cols:12,count:145,foot:58};
-  start = performance.now();
+  idleStart = walkStart = undefined;
 }
 loadSheet('main_hero_idle2-sheet.png');
 window.ondragover = e => e.preventDefault();
@@ -126,8 +141,16 @@ function sprite(o,tick){
   oval(0,0,22,8,'#14333860');
   if(o===player){
     if(hero){
-      const {img,cell,cols,count,foot}=hero;
-      const frame=Math.max(0,tick-Math.floor(start*24/1000))%count;
+      const pose=target && hero.cols===12 ? walkingPose(x,y) : null;
+      const moving=pose && pose.sheet.img.complete && pose.sheet.img.naturalWidth;
+      if(moving) walkStart ??= tick;
+      else {
+        if(walkStart!==undefined || idleStart===undefined)idleStart=tick;
+        walkStart=undefined;
+      }
+      const {img,cell,cols,count,foot}=moving?pose.sheet:hero;
+      const frame=(tick-(walkStart??idleStart))%count;
+      if(moving && pose.flip)c.scale(-1,1);
       c.drawImage(img,frame%cols*cell,Math.floor(frame/cols)*cell,cell,cell,-32,-foot,64,64);
     }
   }
