@@ -45,17 +45,25 @@ const frontGrip=[[115,79],[116,76],[117,73],[119,70],[119,67],
   [121,65],[121,63],[122,61],[122,59],[123,58],
   [122,56],[122,59],[121,62],[120,64],[120,66],
   [121,69],[120,71],[118,73],[117,75],[116,77]];
-function drawFrontAxe(frame,foot){
-  if(!frontAxe.naturalWidth)return;
-  const [x,y]=frontGrip[frame];
+const backAxe=new Image();
+backAxe.src='axe-back-sheet.png';
+// Left fist centres in walk_w. Oskyn pivot (44,26) at 2x.
+const backGrip=[[15,79],[14,75],[13,71],[12,67],[10,62],
+  [9,58],[9,55],[9,53],[8,51],[8,49],
+  [8,47],[7,49],[7,53],[6,55],[5,59],
+  [5,62],[7,66],[9,70],[10,73],[12,77]];
+function drawWalkAxe(frame,foot,sheet){
+  const back=sheet===away, tool=back?backAxe:frontAxe;
+  if(!tool.naturalWidth)return;
+  const [x,y]=(back?backGrip:frontGrip)[frame];
   c.save();
   c.translate(x/2-32,y/2-foot);
   c.save();
-  c.rotate((y-67)*0.012);
-  c.drawImage(frontAxe,-10,-15,32,32);
+  c.rotate(back ? 0.33+(64-y)*0.032 : (y-67)*0.012);
+  c.drawImage(tool,back?-22:-10,back?-13:-15,32,32);
   c.restore();
   c.beginPath();c.arc(0,0,1.8,0,2*Math.PI);c.clip();
-  c.drawImage(toward.img,frame%5*128+x-5,Math.floor(frame/5)*128+y-5,10,10,-2.5,-2.5,5,5);
+  c.drawImage(sheet.img,frame%5*128+x-5,Math.floor(frame/5)*128+y-5,10,10,-2.5,-2.5,5,5);
   c.restore();
 }
 function drawSideAxe(frame,foot){
@@ -198,7 +206,7 @@ function sprite(o,tick){
       if(pose?.flip && active!==hero)c.scale(-1,1);
       c.drawImage(img,frame%cols*cell,Math.floor(frame/cols)*cell,cell,cell,-32,-foot,64,64);
       if(moving && pose.sheet===side)drawSideAxe(frame,foot);
-      if(moving && pose.sheet===toward)drawFrontAxe(frame,foot);
+      if(moving && pose.sheet!==side)drawWalkAxe(frame,foot,pose.sheet);
     }
   }
   else{
