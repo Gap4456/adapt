@@ -155,8 +155,6 @@ function sprite(o,tick){
     }
   }
   else{
-    const [px,py,ps]=screen(player.x,player.y);
-    if(y>=py&&y-py<(o.type==="tree"?127:96)*k&&Math.abs(x-px)<32*ps+36*k)c.globalAlpha=.38;
     if(o.type==='tree' && spruce.complete && spruce.naturalWidth>0){
       // Anchor at the trunk. Offset each tree's sway by its fixed world position.
       const frame=(tick+(o.x+10)*11+(o.y+10)*7)%48;
