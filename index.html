@@ -118,7 +118,7 @@ function oval(x,y,w,h,color){
 function corners(t){return [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([i,j])=>screen(t.x+i,t.y+j))}
 const ink='#142538';
 const spruce=new Image();
-spruce.src='egle-sheet.png';
+spruce.src='egle2-sheet.png';
 function sprite(o,tick){
   const [x,y,scale]=screen(o.x,o.y);
   c.save();c.translate(x,y);
@@ -134,10 +134,11 @@ function sprite(o,tick){
   else{
     const [px,py,ps]=screen(player.x,player.y);
     if(y>=py&&y-py<(o.type==="tree"?127:96)*k&&Math.abs(x-px)<32*ps+36*k)c.globalAlpha=.38;
-    if(o.type==='tree' && spruce.complete && spruce.naturalWidth===896){
+    if(o.type==='tree' && spruce.complete && spruce.naturalWidth>0){
       // Anchor at the trunk. Offset each tree's sway by its fixed world position.
       const frame=(tick+(o.x+10)*11+(o.y+10)*7)%48;
-      c.drawImage(spruce,frame%7*128,Math.floor(frame/7)*128,128,128,-61,-127,128,128);
+      const cell=spruce.naturalWidth/7;
+      c.drawImage(spruce,frame%7*cell,Math.floor(frame/7)*cell,cell,cell,-61,-127,128,128);
     }else if(o.type==='tree'){
       poly('#553952',[[-7,1],[-3,-56],[6,-53],[8,1]],ink,2);
       for(const [u,v,r] of [[0,-45,29],[-12,-59,20],[12,-56,19],[1,-74,19]]){
