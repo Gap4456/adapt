@@ -27,6 +27,27 @@ const bounds = [
   [7,63],[7,63],[6,63],[6,63],[5,63],[5,63],[4,63],
   [4,63],[3,63],[3,63],[2,63],[2,63],[1,63]
 ];
+let sheet;
+async function loadSheet(src) {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  if (img.naturalWidth !== 448 || img.naturalHeight !== 448) throw Error();
+  sheet = img;
+  start = undefined;
+  previous = -1;
+  document.title = 'ADAPT · PNG';
+}
+window.ondragover = e => e.preventDefault();
+window.ondrop = async e => {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try { await loadSheet(url); }
+  catch { alert('Izvēlies 448 × 448 px PNG failu.'); }
+  finally { URL.revokeObjectURL(url); }
+};
 let start, previous = -1;
 function animate(now) {
   start ??= now;
@@ -35,14 +56,19 @@ function animate(now) {
     previous = frame;
     const [top,bottom] = bounds[frame];
     ctx.clearRect(0,0,64,64);
+    if (sheet) {
+      ctx.drawImage(sheet, frame%7*64, Math.floor(frame/7)*64, 64,64, 0,0,64,64);
+    } else {
     ctx.beginPath();
     ctx.ellipse(32,(top+bottom)/2,30,(bottom-top)/2-1,0,0,Math.PI*2);
     ctx.fill();
     ctx.stroke();
+    }
   }
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
+loadSheet('Project-2-sheet.png').catch(() => {});
 </script>
 </body>
 </html>
