@@ -5,12 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ADAPT</title>
 <style>
-body { margin:0; height:100vh; height:100dvh; display:grid; place-items:center; background:white }
-canvas { width:64px; height:64px }
+body { margin:0; height:100vh; height:100dvh; display:grid; place-items:center; background:#10182b;color:#efffff;font:14px system-ui;overflow:hidden }
+#world{position:fixed;inset:0;touch-action:none;cursor:crosshair}
+header,nav{position:fixed;display:flex;align-items:center;gap:6px}
+header{top:18px;left:22px;letter-spacing:5px;font-weight:900;pointer-events:none}
+header span{color:#92ffca;font:12px monospace;letter-spacing:1px}
+nav{bottom:16px;background:#10192cee;border:1px solid #547786;padding:6px;border-radius:15px;box-shadow:0 6px 22px #0005}
+button{color:inherit;background:#20384a;border:0;border-radius:9px;padding:10px;font:bold 14px system-ui;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#97fad4;color:#142339}
+@media(max-width:420px){button{padding:9px 6px;font-size:12px}}
 </style>
 </head>
 <body>
-<canvas width="128" height="128" aria-label="Pulsējoša zaļa bumbiņa"></canvas>
+<canvas hidden width="128" height="128" aria-label="Pulsējoša zaļa bumbiņa"></canvas>
+<canvas id="world" aria-label="Izometriska sala. Klikšķini, lai pārvietotos."></canvas>
+<header>ADAPT <span> / 01</span></header>
+<nav><button id="left" title="Griezt pa kreisi">↶ Q</button><button id="right" title="Griezt pa labi">E ↷</button><button id="grid" aria-pressed="true">▦ G</button><button id="minus">−</button><button id="reset" title="Atgriezt sākuma skatu">100%</button><button id="plus">+</button></nav>
 <script>
 const ctx = document.querySelector('canvas').getContext('2d');
 ctx.scale(2,2);
@@ -65,10 +75,118 @@ function animate(now) {
     ctx.stroke();
     }
   }
+  render(now);
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
-loadSheet('Project-2-sheet.png').catch(() => {});
+const world=document.querySelector('#world'), c=world.getContext('2d');
+const player={x:0,y:0,type:'ball'}, objects=[player], tiles=[];
+let seed=1188;
+function random(){seed=seed*16807%2147483647;return seed/2147483647}
+const stars=Array.from({length:350},()=>[random(),random(),random()]);
+const radius=10;
+for(let x=-radius;x<=radius;x++)for(let y=-radius;y<=radius;y++){
+  const n=Math.sin(x*.68)+Math.cos(y*.55)+random()*.8;
+  tiles.push({x,y,color:n<-.8?'#367372':n<0?'#40877a':n<1?'#519780':n<2?'#5ea783':'#71b28b'});
+  if(Math.hypot(x,y)>4 && random()<.125)
+    objects.push({x,y,type:random()<.58?'tree':'rock',size:.65+random()*.65});
+}
+for(const [x,y,type] of [[-3,1,'tower'],[3,-2,'tower'],[-1,-3,'tree'],[1,3,'rock']])
+  objects.push({x,y,type,size:1});
+let angle=0,goal=0,zoom=1,grid=true,last=0,target=null,hover=null;
+const button=id=>document.getElementById(id);
+function resize(){
+  const d=devicePixelRatio;
+  world.width=innerWidth*d;world.height=innerHeight*d;
+  world.style.width=innerWidth+'px';world.style.height=innerHeight+'px';
+  c.setTransform(d,0,0,d,0,0);
+}
+onresize=resize;resize();
+function setZoom(v){zoom=Math.min(3,Math.max(.4,v));button('reset').textContent=Math.round(zoom*100)+'%'}
+button('left').onclick=()=>goal-=Math.PI/4;
+button('right').onclick=()=>goal+=Math.PI/4;
+button('grid').onclick=()=>button('grid').setAttribute('aria-pressed',grid=!grid);
+button('minus').onclick=()=>setZoom(zoom/1.2);
+button('plus').onclick=()=>setZoom(zoom*1.2);
+button('reset').onclick=()=>{setZoom(1);goal=Math.round(angle/(2*Math.PI))*2*Math.PI;player.x=player.y=0;target=null};
+onkeydown=e=>{if(!e.repeat&& !e.ctrlKey&&!e.metaKey)button(({q:'left',e:'right',g:'grid',r:'reset'})[e.key.toLowerCase()])?.click()};
+world.onwheel=e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.0015))};
+const step=32*Math.SQRT2;
+function screen(x,y){
+  const a=angle+Math.PI/4;
+  return [step*(x*Math.cos(a)-y*Math.sin(a)),step*(x*Math.sin(a)+y*Math.cos(a))/2];
+}
+function cell(e){
+  const x=(e.clientX-innerWidth/2)/zoom/step,y=(e.clientY-innerHeight/2)*2/zoom/step,a=angle+Math.PI/4;
+  const i=Math.round(x*Math.cos(a)+y*Math.sin(a)),j=Math.round(y*Math.cos(a)-x*Math.sin(a));
+  if(Math.max(Math.abs(i),Math.abs(j))<=radius)return {x:i,y:j};
+}
+world.onpointermove=e=>hover=cell(e);
+world.onpointerleave=()=>hover=null;
+world.onpointerdown=e=>{if(e.button===0)target=cell(e)||target};
+function poly(fill,pts,stroke,width=1){
+  c.beginPath();for(const p of pts)c.lineTo(...p);c.closePath();c.fillStyle=fill;c.fill();
+  if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}
+}
+function oval(x,y,w,h,color){
+  c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=color;c.fill()
+}
+function corners(t){return [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([i,j])=>screen(t.x+i,t.y+j))}
+const ink='#142538';
+function sprite(o){
+  const [x,y]=screen(o.x,o.y);
+  c.save();c.translate(x,y);
+  const k=o.size||1;c.scale(k,k);
+  oval(0,0,22,8,'#14333860');
+  if(o===player)c.drawImage(ctx.canvas,-32,-62,64,64);
+  else{
+    const [px,py]=screen(player.x,player.y);
+    if(y>=py&&y-py<96*k&&Math.abs(x-px)<48)c.globalAlpha=.38;
+    if(o.type==='tree'){
+      poly('#553952',[[-7,1],[-3,-56],[6,-53],[8,1]],ink,2);
+      for(const [u,v,r] of [[0,-45,29],[-12,-59,20],[12,-56,19],[1,-74,19]]){
+        oval(u,v,r+2,r*.78+2,ink);oval(u,v,r,r*.78,'#ac456e');
+        oval(u,v-4,r-1,r*.67,'#ed7590');oval(u-5,v-9,r*.46,r*.25,'#ffb497');
+      }
+    }else if(o.type==='rock'){
+      poly('#485879',[[-24,-4],[-14,-24],[7,-31],[24,-9],[13,1],[-8,4]],ink,2);
+      poly('#adb6ca',[[-22,-6],[-13,-23],[7,-30],[3,-13]]);
+      poly('#7486a1',[[3,-13],[7,-30],[22,-10],[12,0]]);
+    }else{
+      poly('#30415a',[[-22,-5],[-12,-39],[12,-39],[22,-5],[0,4]],ink,3);
+      poly('#83a4b7',[[-19,-6],[-11,-36],[-4,-36],[-6,-3]]);
+      for(const h of [-36,-45,-56]){
+        oval(0,h,24,11,ink);oval(0,h-2,21,8,h===-45?'#50ffeb':'#a7c7ce');
+      }
+      oval(0,-59,15,7,'#23384a');
+      poly('#56f7ed',[[-8,-67],[0,-83],[8,-67],[0,-57]],ink,2);
+      poly('#fff',[[0,-80],[-6,-67],[0,-62]]);
+    }
+  }
+  c.restore();
+}
+function render(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  angle+=(goal-angle)*(1-Math.exp(-dt*12));
+  if(Math.abs(goal-angle)<.0001)angle=goal;
+  if(target){
+    const dx=target.x-player.x,dy=target.y-player.y,d=Math.hypot(dx,dy);
+    if(d<=dt*4){player.x=target.x;player.y=target.y;target=null}
+    else{player.x+=dx*dt*4/d;player.y+=dy*dt*4/d}
+  }
+  const w=innerWidth,h=innerHeight;
+  c.fillStyle='#10182b';c.fillRect(0,0,w,h);
+  for(const [x,y,r] of stars)oval(x*w,y*h,r,r,'#afdff68a');
+  c.save();c.translate(w/2,h/2);c.scale(zoom,zoom);
+  const edge=[[-10.5,-10.5],[10.5,-10.5],[10.5,10.5],[-10.5,10.5]].map(p=>screen(...p));
+  for(let i=32;i>0;i-=2)poly(i>24?'#18293e':'#254859',edge.map(([x,y])=>[x,y+i]));
+  for(const t of tiles)poly(t.color,corners(t),t.color,1.3/zoom);
+  if(grid)for(const t of tiles)poly('transparent',corners(t),'#173e463b',.8/zoom);
+  if(hover)poly('#ffffff23',corners(hover),'#fff9');
+  if(target)poly('#fff4',corners(target),'white',2);
+  if(Number.isInteger(player.x)&&Number.isInteger(player.y))poly('#d5ff733d',corners(player),'#eaff99',2);
+  objects.sort((a,b)=>screen(a.x,a.y)[1]-screen(b.x,b.y)[1]).forEach(sprite);
+  c.restore();
+}
 </script>
-</body>
-</html>
+</body></html>
