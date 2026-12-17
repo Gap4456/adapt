@@ -133,7 +133,9 @@ function oval(x,y,w,h,color){
 }
 function corners(t){return [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([i,j])=>screen(t.x+i,t.y+j))}
 const ink='#142538';
-function sprite(o){
+const spruce=new Image();
+spruce.src='egle-sheet.png';
+function sprite(o,tick){
   const [x,y]=screen(o.x,o.y);
   c.save();c.translate(x,y);
   const k=o.size||1;c.scale(k,k);
@@ -141,8 +143,12 @@ function sprite(o){
   if(o===player)c.drawImage(ctx.canvas,-32,-62,64,64);
   else{
     const [px,py]=screen(player.x,player.y);
-    if(y>=py&&y-py<96*k&&Math.abs(x-px)<48)c.globalAlpha=.38;
-    if(o.type==='tree'){
+    if(y>=py&&y-py<(o.type==="tree"?127:96)*k&&Math.abs(x-px)<32+36*k)c.globalAlpha=.38;
+    if(o.type==='tree' && spruce.complete && spruce.naturalWidth===896){
+      // Anchor at the trunk. Offset each tree's sway by its fixed world position.
+      const frame=(tick+(o.x+10)*11+(o.y+10)*7)%48;
+      c.drawImage(spruce,frame%7*128,Math.floor(frame/7)*128,128,128,-61,-127,128,128);
+    }else if(o.type==='tree'){
       poly('#553952',[[-7,1],[-3,-56],[6,-53],[8,1]],ink,2);
       for(const [u,v,r] of [[0,-45,29],[-12,-59,20],[12,-56,19],[1,-74,19]]){
         oval(u,v,r+2,r*.78+2,ink);oval(u,v,r,r*.78,'#ac456e');
@@ -185,7 +191,8 @@ function render(now){
   if(hover)poly('#ffffff23',corners(hover),'#fff9');
   if(target)poly('#fff4',corners(target),'white',2);
   if(Number.isInteger(player.x)&&Number.isInteger(player.y))poly('#d5ff733d',corners(player),'#eaff99',2);
-  objects.sort((a,b)=>screen(a.x,a.y)[1]-screen(b.x,b.y)[1]).forEach(sprite);
+  const tick=Math.floor(now*24/1000);
+  objects.sort((a,b)=>screen(a.x,a.y)[1]-screen(b.x,b.y)[1]).forEach(o=>sprite(o,tick));
   c.restore();
 }
 </script>
