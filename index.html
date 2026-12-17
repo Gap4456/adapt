@@ -27,12 +27,13 @@ async function loadSheet(src) {
   img.src = src;
   await img.decode();
   const original = img.width === 448 && img.height === 448;
-  if (!original && (img.width !== 768 || img.height !== 832)) throw Error();
+  const cell = original ? 64 : img.width / 12;
+  if (!original && (![64,128,256,512].includes(cell) || img.height !== 13 * cell)) throw Error();
   // The hero sheet ends with one occupied cell in row 13.
-  hero = original ? {img,cols:7,count:48,foot:62} : {img,cols:12,count:145,foot:58};
+  hero = original ? {img,cell,cols:7,count:48,foot:62} : {img,cell,cols:12,count:145,foot:58};
   start = performance.now();
 }
-loadSheet('main_hero_idle-sheet.png');
+loadSheet('main_hero_idle2-sheet.png');
 window.ondragover = e => e.preventDefault();
 window.ondrop = async e => {
   e.preventDefault();
@@ -40,7 +41,7 @@ window.ondrop = async e => {
   if (!file) return;
   const url = URL.createObjectURL(file);
   try { await loadSheet(url); }
-  catch { alert('Izvēlies 768 × 832 vai 448 × 448 px PNG failu.'); }
+  catch { alert('Izvēlies varoņa 12 × 13 kadru režģi (1×, 2×, 4× vai 8×) vai 448 × 448 px PNG failu.'); }
   finally { URL.revokeObjectURL(url); }
 };
 function animate(now) {
@@ -125,9 +126,9 @@ function sprite(o,tick){
   oval(0,0,22,8,'#14333860');
   if(o===player){
     if(hero){
-      const {img,cols,count,foot}=hero;
+      const {img,cell,cols,count,foot}=hero;
       const frame=Math.max(0,tick-Math.floor(start*24/1000))%count;
-      c.drawImage(img,frame%cols*64,Math.floor(frame/cols)*64,64,64,-32,-foot,64,64);
+      c.drawImage(img,frame%cols*cell,Math.floor(frame/cols)*cell,cell,cell,-32,-foot,64,64);
     }
   }
   else{
