@@ -38,6 +38,26 @@ axe.src='axe%20seet.png';
 // Palm centres in the 128 px side frames, in playback order.
 const gripX=[59,61,62,63,64,65,66,67,68,70,71,70,69,68,67,66,64,62,61,59];
 const gripY=[74,74,73,73,72,71,71,71,71,72,72,72,72,72,72,72,73,73,74,74];
+const frontAxe=new Image();
+frontAxe.src='axe-front-sheet.png';
+// Oskyn.SpritePivot (20,30) in the 2x PNG is (10,15) in world units.
+const frontGrip=[[115,79],[116,76],[117,73],[119,70],[119,67],
+  [121,65],[121,63],[122,61],[122,59],[123,58],
+  [122,56],[122,59],[121,62],[120,64],[120,66],
+  [121,69],[120,71],[118,73],[117,75],[116,77]];
+function drawFrontAxe(frame,foot){
+  if(!frontAxe.naturalWidth)return;
+  const [x,y]=frontGrip[frame];
+  c.save();
+  c.translate(x/2-32,y/2-foot);
+  c.save();
+  c.rotate((y-67)*0.012);
+  c.drawImage(frontAxe,-10,-15,32,32);
+  c.restore();
+  c.beginPath();c.arc(0,0,1.8,0,2*Math.PI);c.clip();
+  c.drawImage(toward.img,frame%5*128+x-5,Math.floor(frame/5)*128+y-5,10,10,-2.5,-2.5,5,5);
+  c.restore();
+}
 function drawSideAxe(frame,foot){
   if(!axe.complete || !axe.naturalWidth)return;
   const x=gripX[frame],y=gripY[frame];
@@ -178,6 +198,7 @@ function sprite(o,tick){
       if(pose?.flip && active!==hero)c.scale(-1,1);
       c.drawImage(img,frame%cols*cell,Math.floor(frame/cols)*cell,cell,cell,-32,-foot,64,64);
       if(moving && pose.sheet===side)drawSideAxe(frame,foot);
+      if(moving && pose.sheet===toward)drawFrontAxe(frame,foot);
     }
   }
   else{
