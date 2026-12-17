@@ -22,14 +22,14 @@ button:hover,button[aria-pressed=true]{background:#97fad4;color:#142339}
 <nav><button id="left" title="Griezt pa kreisi">↶ Q</button><button id="right" title="Griezt pa labi">E ↷</button><button id="grid" aria-pressed="true">▦ G</button><button id="view" aria-pressed="true" title="Perspektīva (5)">3D · 5</button><button id="minus">−</button><button id="reset" title="Atgriezt sākuma skatu">100%</button><button id="plus">+</button></nav>
 <script>
 let hero, walkStart, idleStart;
-function walkSheet(src,cols,count){
+function walkSheet(src,cols){
   const img=new Image();
   img.src=src;
-  return {img,cols,count,cell:128,foot:60};
+  return {img,cols,count:20,cell:128,foot:60};
 }
-const side=walkSheet('main_her_walk_side-sheet.png',10,21);
-const toward=walkSheet('walk_s-sheet.png',5,21);
-const away=walkSheet('walk_w-sheet.png',5,21);
+const side=walkSheet('main_her_walk_side-sheet.png',10);
+const toward=walkSheet('walk_s-sheet.png',5);
+const away=walkSheet('walk_w-sheet.png',5);
 function walkingPose(x,y){
   const [tx,ty]=screen(target.x,target.y);
   const dx=tx-x,dy=ty-y;
