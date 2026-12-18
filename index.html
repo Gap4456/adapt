@@ -307,11 +307,13 @@ function render(now){
     c.beginPath();c.rect(px-bx-12,py-by-12,bx*2+24,by*2+24);
     c.transform(rx,0,shear*ry,ry,px,py);
     const shade=c.createRadialGradient(0,0,0,0,q,1);
-    shade.addColorStop(0,'#fff6ac12');
-    shade.addColorStop(.21,'#07112520');
-    shade.addColorStop(.5,'#06112182');
-    shade.addColorStop(.77,'#010408ed');
-    shade.addColorStop(1,'#000');
+    shade.addColorStop(0,'#383740aa');
+    shade.addColorStop(.35,'#35353fb0');
+    shade.addColorStop(.43,'#30323bb4');
+    shade.addColorStop(.51,'#071419bc');
+    shade.addColorStop(.64,'#041015ca');
+    shade.addColorStop(.77,'#010509ef');
+    shade.addColorStop(.94,'#000');
     c.fillStyle=shade;c.fill();
   }
   c.restore();
